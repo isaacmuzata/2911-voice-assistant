@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2911 Voice Assistant</title>
+<meta name="description" content="Voice-first assistant for blind and low-vision users in Zambia. Tap, speak, hear the answer.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.json">
+<style>
+:root{--bg:#000;--card:#111;--text:#fff;--muted:#d8d8d8;--accent:#ffd400;--accent2:#00e5ff;--danger:#ff3b30;--ok:#00c853}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:20px;line-height:1.45}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:30px;margin:8px 0 2px}.sub{color:var(--muted);margin:0 0 16px;font-size:18px}
+button,input,select{font:inherit}
+button{cursor:pointer;border-radius:18px;border:3px solid #fff;background:#1c1c1c;color:#fff;padding:16px;min-height:64px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:5px solid var(--accent2);outline-offset:3px}
+#talk{width:100%;min-height:220px;background:var(--accent);color:#000;border-color:#fff;font-size:40px;border-radius:28px;line-height:1.15}
+#talk small{display:block;font-size:20px;font-weight:600;margin-top:10px}
+#talk.listening{background:var(--danger);color:#fff}
+#status{font-size:22px;font-weight:700;margin:16px 0 8px;min-height:32px}
+#answer{background:var(--card);border:2px solid #444;border-radius:20px;padding:18px;font-size:24px;min-height:110px;white-space:pre-wrap}
+#answer .src{display:block;margin-top:12px;font-size:16px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.grid button{font-size:21px}
+#emergencyBtn{background:var(--danger);border-color:#fff}
+form{display:flex;gap:10px;margin:16px 0}
+input[type=text],input[type=tel],select{flex:1;min-width:0;background:#111;color:#fff;border:3px solid #888;border-radius:16px;padding:14px;font-size:20px}
+section{border-top:2px solid #333;padding:18px 0}
+h2{font-size:24px;margin:0 0 10px}
+.phrases button{width:100%;margin:6px 0;text-align:left}
+label{display:block;margin:12px 0 6px;font-weight:700}
+.note{color:var(--muted);font-size:17px}
+a{color:var(--accent2);font-weight:700}
+.biglink{display:block;text-align:center;background:var(--danger);color:#fff;text-decoration:none;font-size:26px;font-weight:800;padding:18px;border-radius:18px;border:3px solid #fff;margin:12px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:480px){#talk{font-size:34px;min-height:200px}.grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>2911 Voice Assistant</h1>
+<p class="sub">For blind and low-vision users, Zambia first. Tap the big yellow button, speak, hear the answer.</p>
+
+<button id="talk" aria-label="Tap to talk">🎙️ TAP TO TALK<small id="talkHint">Then ask your question</small></button>
+<div id="status" role="status" aria-live="polite">Ready.</div>
+<div id="answer" aria-live="polite">Try: “What time is it?” “Who is Kenneth Kaunda?” “Where am I?” “Remind me to take medicine in 10 minutes.”</div>
+<div class="grid">
+<button id="repeatBtn">🔁 Repeat</button>
+<button id="moreBtn">➕ More detail</button>
+<button id="stopBtn">⏹️ Stop voice</button>
+<button id="helpBtn">❓ Help</button>
+</div>
+
+<form id="askForm">
+<label class="sr" for="q">Type your question</label>
+<input id="q" type="text" placeholder="Or type here" autocomplete="off">
+<button type="submit">Ask</button>
+</form>
+
+<div class="grid" aria-label="Quick actions">
+<button data-cmd="what time is it">🕐 Time</button>
+<button data-cmd="what is the date today">📅 Date</button>
+<button data-cmd="where am i">📍 Where am I?</button>
+<button id="readBtn">📷 Read with camera</button>
+<button data-cmd="my reminders">⏰ My reminders</button>
+<button id="emergencyBtn">🚨 Emergency</button>
+</div>
+<input id="photo" type="file" accept="image/*" capture="environment" class="sr" aria-label="Take a photo of text to read">
+<div id="emergencyBox"></div>
+
+<section class="phrases">
+<h2>Greetings</h2>
+<p class="note">Basic greetings only for now. Full Bemba and Nyanja voice is coming later, we will not pretend it is here yet.</p>
+<button data-say="Muli shani?">Bemba: Muli shani? (Hello, how are you?)</button>
+<button data-say="Natotela.">Bemba: Natotela. (Thank you)</button>
+<button data-say="Muli bwanji?">Nyanja: Muli bwanji? (Hello, how are you?)</button>
+<button data-say="Zikomo.">Nyanja: Zikomo. (Thank you)</button>
+</section>
+
+<section>
+<h2>Emergency contact</h2>
+<label for="ecName">Name</label>
+<input id="ecName" type="text" placeholder="Example: Mary" style="width:100%">
+<label for="ecNum">Phone number</label>
+<input id="ecNum" type="tel" placeholder="Example: 0977 123456" style="width:100%">
+<button id="saveEc" style="width:100%;margin-top:12px">Save emergency contact</button>
+<p class="note">Saved only on this phone. Nothing is uploaded.</p>
+</section>
+
+<section>
+<h2>Voice</h2>
+<label for="rate">Speaking speed</label>
+<select id="rate" style="width:100%">
+<option value="0.8">Slow</option>
+<option value="1" selected>Normal</option>
+<option value="1.25">Fast</option>
+</select>
+<p class="note" id="supportNote"></p>
+<p class="note">Answers come from Wikipedia and DuckDuckGo instant answers, free with no AI key, so answers are short facts, not a full AI chat yet. Camera reading works best on clear printed text and needs internet the first time. Reminders only ring while this page stays open.</p>
+<p class="note">A 2911 IT Services product.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const statusEl=$('status'),answerEl=$('answer');
+let lastAnswer='',fullAnswer='',lastQuestion='';
+const cache=JSON.parse(localStorage.getItem('va_cache')||'{}');
+function setStatus(t){statusEl.textContent=t}
+function speak(text){
+  lastAnswer=text;
+  if(!('speechSynthesis' in window)){setStatus('Voice reply is not supported on this browser. Read the answer on screen.');return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-GB';u.rate=parseFloat($('rate').value||'1');
+  const v=speechSynthesis.getVoices().find(v=>/en[-_](ZM|GB|US)/i.test(v.lang));
+  if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+function answer(text,src){
+  fullAnswer=text;
+  const short=shorten(text);
+  answerEl.textContent=short;
+  if(src){const s=document.createElement('span');s.className='src';s.textContent='Source: '+src;answerEl.appendChild(s)}
+  setStatus('Answer ready.');
+  speak(short);
+}
+function shorten(t){
+  const parts=t.match(/[^.!?]+[.!?]+/g)||[t];
+  return parts.slice(0,2).join(' ').trim().slice(0,600);
+}
+function nowParts(){return new Date()}
+function fmtTime(d){return d.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true})}
+function fmtDate(d){return d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+
+/* Reminders (page must stay open) */
+let reminders=JSON.parse(localStorage.getItem('va_reminders')||'[]');
+function saveReminders(){localStorage.setItem('va_reminders',JSON.stringify(reminders))}
+function armReminder(r){
+  const ms=r.at-Date.now(); if(ms<0)return;
+  setTimeout(()=>{reminders=reminders.filter(x=>x.id!==r.id);saveReminders();
+    answer('Reminder: '+r.text); if(navigator.vibrate)navigator.vibrate([400,200,400]);
+  },Math.min(ms,2147483647));
+}
+reminders=reminders.filter(r=>r.at>Date.now());saveReminders();reminders.forEach(armReminder);
+
+/* Search answers: DuckDuckGo instant, then Wikipedia. No key, no fake AI. */
+async function fetchAnswer(q){
+  const c=new AbortController();setTimeout(()=>c.abort(),15000);
+  const r=await fetch('/api/answer?q='+encodeURIComponent(q),{signal:c.signal});
+  return r.json();
+}
+async function searchAnswer(q){
+  const key=q.toLowerCase().trim();
+  if(cache[key])return answer(cache[key].t,cache[key].s+' (saved on this phone)');
+  setStatus('Searching…');
+  let t='',src='';
+  try{const d=await fetchAnswer(q);t=d.text||'';src=d.source||''}catch(e){}
+  if(!t)return answer('Sorry, I could not find a short answer for that. Try asking in different words, for example: Who is Kenneth Kaunda? Or: What is Lusaka?');
+  cache[key]={t,s:src};localStorage.setItem('va_cache',JSON.stringify(cache));
+  answer(t,src);
+}
+
+function whereAmI(){
+  if(!navigator.geolocation)return answer('Location is not available on this phone.');
+  setStatus('Finding your location…');
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const {latitude:la,longitude:lo}=p.coords;
+    localStorage.setItem('va_loc',JSON.stringify({la,lo,at:Date.now()}));
+    let place='';
+    try{
+      const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+la+'&lon='+lo);
+      const d=await r.json();const a=d.address||{};
+      place=[a.road,a.suburb||a.neighbourhood,a.city||a.town||a.village,a.state].filter(Boolean).join(', ');
+    }catch(e){}
+    answer(place?('You are near '+place+', Zambia area. Coordinates '+la.toFixed(4)+', '+lo.toFixed(4)+'.')
+      :('Your coordinates are '+la.toFixed(4)+', '+lo.toFixed(4)+'. I could not get the place name.'));
+  },()=>answer('I could not get your location. Please allow location permission, then try again.'),{timeout:15000});
+}
+
+function emergency(){
+  const name=localStorage.getItem('va_ec_name')||'',num=(localStorage.getItem('va_ec_num')||'').replace(/\s/g,'');
+  const box=$('emergencyBox');
+  if(!num){answer('No emergency contact saved yet. Please save one below, or call 911 or your local police.');box.innerHTML='';return}
+  const loc=JSON.parse(localStorage.getItem('va_loc')||'null');
+  const smsBody=encodeURIComponent('I need help.'+(loc?(' My location: https://maps.google.com/?q='+loc.la+','+loc.lo):''));
+  box.innerHTML='<a class="biglink" href="tel:'+num+'">📞 Call '+(name||'emergency contact')+'</a>'+
+    '<a class="biglink" style="background:#111" href="sms:'+num+'?&body='+smsBody+'">✉️ Send help message with location</a>';
+  answer('Emergency. Tap the big call button to call '+(name||'your emergency contact')+'. Or tap send help message.');
+  box.scrollIntoView({behavior:'smooth'});
+}
+
+async function handle(raw){
+  const q=(raw||'').trim(); if(!q)return;
+  lastQuestion=q; setStatus('You said: '+q);
+  const s=q.toLowerCase().replace(/[?.!]+$/,'');
+  if(/\b(time)\b/.test(s)&&s.length<30)return answer('The time is '+fmtTime(nowParts())+'.');
+  if(/\b(date|day is it|today)\b/.test(s)&&s.length<35)return answer('Today is '+fmtDate(nowParts())+'.');
+  if(/where am i|my location/.test(s))return whereAmI();
+  if(/emergency|help me|call for help/.test(s)&&s.length<30)return emergency();
+  if(s==='stop'||s==='be quiet'){speechSynthesis.cancel();return setStatus('Voice stopped.')}
+  if(s==='repeat'||s==='say it again')return speak(lastAnswer||'Nothing to repeat yet.');
+  if(/^(help|what can you do)$/.test(s))return answer('You can ask me the time, the date, where you are, general questions like who is Kenneth Kaunda, set a reminder, read text with the camera, or say emergency. Tap the big yellow button and speak.');
+  const rem=s.match(/remind me to (.+?) in (\d+)\s*(minute|minutes|min|hour|hours)/);
+  if(rem){
+    const mins=parseInt(rem[2])*(rem[3].startsWith('hour')?60:1);
+    const r={id:Date.now(),text:rem[1],at:Date.now()+mins*60000};
+    reminders.push(r);saveReminders();armReminder(r);
+    return answer('Reminder set. I will remind you to '+rem[1]+' in '+mins+' minutes. Keep this page open.');
+  }
+  if(/my reminders|list reminders/.test(s)){
+    if(!reminders.length)return answer('You have no reminders.');
+    return answer('Your reminders: '+reminders.map(r=>r.text+' at '+fmtTime(new Date(r.at))).join('. ')+'.');
+  }
+  const clean=q.replace(/^(search for|search|google|tell me about|what is|who is|where is|when is)\s+/i,'');
+  return searchAnswer(clean||q);
+}
+
+/* Speech recognition */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false;
+$('supportNote').textContent=SR
+  ?'Voice speaking is supported on this browser. Chrome on Android works best.'
+  :'Voice speaking is not supported on this browser, so please type below. Voice replies still work. Chrome on Android works best for speaking.';
+function talk(){
+  if(!SR){setStatus('Speaking is not supported here. Please type your question below.');$('q').focus();return}
+  if(listening){rec.stop();return}
+  speechSynthesis.cancel();
+  rec=new SR();rec.lang='en-GB';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onstart=()=>{listening=true;$('talk').classList.add('listening');$('talkHint').textContent='Listening… tap again to stop';setStatus('Listening. Speak now.');if(navigator.vibrate)navigator.vibrate(80)};
+  rec.onresult=e=>{const t=e.results[0][0].transcript;handle(t)};
+  rec.onerror=e=>{setStatus('I did not hear that ('+e.error+'). Tap and try again, or type below.')};
+  rec.onend=()=>{listening=false;$('talk').classList.remove('listening');$('talkHint').textContent='Then ask your question'};
+  try{rec.start()}catch(e){setStatus('Could not start listening. Try again.')}
+}
+$('talk').addEventListener('click',talk);
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();talk()}
+});
+$('askForm').addEventListener('submit',e=>{e.preventDefault();handle($('q').value);$('q').value=''});
+document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>handle(b.dataset.cmd)));
+document.querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>{answerEl.textContent=b.textContent;speak(b.dataset.say)}));
+$('repeatBtn').addEventListener('click',()=>speak(lastAnswer||'Nothing to repeat yet.'));
+$('moreBtn').addEventListener('click',()=>{if(fullAnswer&&fullAnswer!==lastAnswer){answerEl.textContent=fullAnswer;speak(fullAnswer)}else speak('That is the full answer.')});
+$('stopBtn').addEventListener('click',()=>{speechSynthesis.cancel();setStatus('Voice stopped.')});
+$('helpBtn').addEventListener('click',()=>handle('help'));
+$('emergencyBtn').addEventListener('click',emergency);
+$('ecName').value=localStorage.getItem('va_ec_name')||'';
+$('ecNum').value=localStorage.getItem('va_ec_num')||'';
+$('saveEc').addEventListener('click',()=>{
+  localStorage.setItem('va_ec_name',$('ecName').value.trim());
+  localStorage.setItem('va_ec_num',$('ecNum').value.trim());
+  answer('Emergency contact saved on this phone.');
+});
+
+/* Camera reading, OCR loaded only when used (keeps first load light and free) */
+$('readBtn').addEventListener('click',()=>$('photo').click());
+$('photo').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  setStatus('Reading the photo. This can take a while…');answerEl.textContent='Reading…';
+  try{
+    if(!window.Tesseract)await new Promise((res,rej)=>{const sc=document.createElement('script');
+      sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+    const {data}=await Tesseract.recognize(f,'eng');
+    const text=(data.text||'').trim();
+    answer(text?('The text says: '+text):'I could not read any text in that photo. Try closer, with good light, holding the phone steady.');
+  }catch(err){answer('Reading failed. Camera reading needs internet the first time. Please try again.')}
+  e.target.value='';
+});
+if('speechSynthesis' in window)speechSynthesis.getVoices();
+</script>
+</body>
+</html>
